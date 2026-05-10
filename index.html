@@ -122,6 +122,12 @@ textarea{resize:vertical;min-height:80px}
 .ticket-meta-label{font-size:7px;letter-spacing:2px;text-transform:uppercase;color:var(--mocha);font-family:'Josefin Sans',sans-serif}
 .ticket-meta-value{font-size:11px;color:var(--espresso);font-weight:700;font-family:'Josefin Sans',sans-serif}
 .ticket-stars-display{font-size:14px;color:var(--gold);letter-spacing:2px}
+
+/* Company row no ingresso */
+.ticket-company-row{background:var(--parchment);border-top:1px dashed var(--mocha);padding:6px 16px;display:flex;align-items:center;gap:6px}
+.ticket-company-label{font-size:7px;letter-spacing:2px;text-transform:uppercase;color:var(--mocha);font-family:'Josefin Sans',sans-serif;white-space:nowrap}
+.ticket-company-value{font-size:10px;color:var(--espresso);font-weight:700;font-family:'Josefin Sans',sans-serif}
+
 .ticket-barcode{text-align:center;padding:10px 16px 14px;background:var(--cream);border-top:1px solid var(--aged)}
 .barcode-lines{display:flex;gap:2px;justify-content:center;align-items:flex-end;height:40px;margin-bottom:6px}
 .barcode-line{background:var(--espresso);width:2px}
@@ -322,6 +328,11 @@ textarea{resize:vertical;min-height:80px}
             <div class="ticket-meta-value" id="tk-local">—</div>
           </div>
         </div>
+        <!-- Linha de companhia — só aparece se preenchida -->
+        <div class="ticket-company-row" id="tk-company-row" style="display:none">
+          <div class="ticket-company-label">Com</div>
+          <div class="ticket-company-value" id="tk-company">—</div>
+        </div>
         <div class="ticket-barcode">
           <div class="barcode-lines" id="barcode-lines"></div>
           <div class="barcode-text" id="barcode-text">CINEMA MEMORIES</div>
@@ -417,6 +428,7 @@ function generateTicket(){
   const director=document.getElementById('f-director').value.trim();
   const notes=document.getElementById('f-notes').value.trim()||document.getElementById('f-synopsis').value.trim();
   const local=document.getElementById('f-local').value||'Cinema';
+  const company=document.getElementById('f-company').value.trim();
   const dateFormatted=new Date(date+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'});
   document.getElementById('tk-title').textContent=title.toUpperCase();
   document.getElementById('tk-director').innerHTML=director?`Dir. ${director}`:'Dir. —';
@@ -425,6 +437,16 @@ function generateTicket(){
   document.getElementById('tk-local').textContent=local;
   document.getElementById('tk-genre').textContent=genres.slice(0,2).join(' · ');
   document.getElementById('tk-stars').textContent='★'.repeat(currentStars||5)+'☆'.repeat(5-(currentStars||5));
+
+  // Companhia: mostra linha só se preenchida
+  const companyRow=document.getElementById('tk-company-row');
+  if(company){
+    document.getElementById('tk-company').textContent=company;
+    companyRow.style.display='flex';
+  }else{
+    companyRow.style.display='none';
+  }
+
   if(posterDataURL){
     document.getElementById('tk-poster-img').src=posterDataURL;
     document.getElementById('tk-poster-img').style.display='block';
@@ -438,7 +460,7 @@ function generateTicket(){
   const code='CM'+Math.random().toString(36).substring(2,10).toUpperCase();
   document.getElementById('barcode-text').textContent=code;
   generateBarcode();
-  currentMemory={id:Date.now(),title,date,dateFormatted,genres,director,notes,local,stars:currentStars||0,poster:posterDataURL,cast:document.getElementById('f-cast').value.trim(),company:document.getElementById('f-company').value.trim(),code};
+  currentMemory={id:Date.now(),title,date,dateFormatted,genres,director,notes,local,company,stars:currentStars||0,poster:posterDataURL,cast:document.getElementById('f-cast').value.trim(),code};
   document.getElementById('ticket-modal').style.display='flex';
 }
 
@@ -525,6 +547,16 @@ function viewMemory(m){
   document.getElementById('tk-stars').textContent=m.stars>0?'★'.repeat(m.stars)+'☆'.repeat(5-m.stars):'★★★★★';
   document.getElementById('barcode-text').textContent=m.code||'CINEMA MEMORIES';
   generateBarcode();
+
+  // Companhia ao visualizar memória salva
+  const companyRow=document.getElementById('tk-company-row');
+  if(m.company){
+    document.getElementById('tk-company').textContent=m.company;
+    companyRow.style.display='flex';
+  }else{
+    companyRow.style.display='none';
+  }
+
   if(m.poster){
     document.getElementById('tk-poster-img').src=m.poster;
     document.getElementById('tk-poster-img').style.display='block';
@@ -539,9 +571,10 @@ function viewMemory(m){
 }
 
 function downloadTicket(){
-  const ticket=document.getElementById('ticket-render');
+  // Captura apenas o ticket-outer, sem a perfuração oval
+  const ticketInner=document.querySelector('#ticket-render .ticket-outer');
   if(typeof html2canvas!=='undefined'){
-    html2canvas(ticket,{scale:3,backgroundColor:null,useCORS:true}).then(canvas=>{
+    html2canvas(ticketInner,{scale:3,backgroundColor:'#EDE5D0',useCORS:true}).then(canvas=>{
       const link=document.createElement('a');
       link.download=`ingresso-${(currentMemory?.title||'filme').replace(/\s+/g,'-').toLowerCase()}.png`;
       link.href=canvas.toDataURL('image/png');link.click();
